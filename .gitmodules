@@ -1,0 +1,3 @@
+[submodule "external/TrophyNX"]
+	path = external/TrophyNX
+	url = https://github.com/Imp3r1us/TrophyNX

@@ -1,0 +1,69 @@
+# TrophyNX Android
+
+Achievements for [Peanuts Native](https://github.com/igawa6/peanuts-native) games, with a pop-up over the game when
+you unlock one. An unofficial Android port of [TrophyNX](https://github.com/Imp3r1us/TrophyNX) by Imp3r1us: the same
+rules engine and achievement lists, reading the saves Peanuts writes. Peanuts itself is not changed.
+
+## How it works
+
+```
+Peanuts game ──writes──▶ /sdcard/PeanutsSaves/<TITLE ID>/…   (a save folder you pick in Peanuts)
+                                   │  checked every 3 s (size + time of each file)
+                                   ▼
+                     WatcherService (foreground service)
+                                   │  save unchanged for 1.5 s → read it
+                                   ▼
+             libtrophynx.so: TrophyNX rules engine (C++, unchanged)
+                                   │  newly met achievements
+                                   ▼
+            Pop-up over the game (Display over other apps)
+```
+
+- **`external/TrophyNX`**: TrophyNX as a git submodule. Its engine (`rules.cpp`, `save_formats.cpp`, …) and its
+  lists (`romfs/games/*.json`) are used as they are.
+- **`engine/`**: the glue. A folder-based `SaveSource`, the unlock store (`unlocks.json`), the JNI bridge and
+  `tnx_cli`, a desktop build of the same code for testing.
+- **`app/`**: the Android app (Kotlin, no extra libraries): the watcher, the overlay and a settings screen.
+
+## Setup on the device
+
+1. Install the APK and open it. Allow **All files access**, **Display over other apps** and **Notifications**.
+2. Tap **Create PeanutsSaves** (or pick or type any folder).
+3. In Peanuts, for each game: game page › **Folders** › **Save folder** › **Pick…**. Make a folder named after the
+   game's **title ID** inside `PeanutsSaves` (e.g. `PeanutsSaves/0100F2C0115B6000` for Tears of the Kingdom) and pick it.
+   Peanuts asks before copying your current save there.
+4. Tap **Start watching**. Saves already there are synced quietly (one notification). From then on, every new
+   achievement pops up a moment after the game saves.
+5. **Test pop-up** shows what it looks like.
+
+Encrypted saves (THEATRHYTHM and others) need their password file in `/sdcard/TrophyNX-Android/keys/`, as in
+TrophyNX's `docs/encrypted-saves.md`. Your own lists go in `/sdcard/TrophyNX-Android/lists/` and override the built-in ones.
+
+## What works and what doesn't
+
+- ✅ Every **save-based** achievement in TrophyNX's lists (BOTW, TOTK, Mario Odyssey, Smash, MK8D, Hollow Knight,
+  Hades, DELTARUNE, Kingdom Hearts… 78 lists).
+- ❌ **Play-time / launch** achievements: they come from the Switch's own play log, which doesn't exist here.
+- ❌ **Live memory** achievements: they read the running game's memory, which would mean changing Peanuts.
+- ⏱ An achievement pops when the game **writes its save** (autosave, checkpoint, manual save), not the instant it is earned.
+
+## Building
+
+```sh
+git clone --recursive <this repo>        # or: git submodule update --init
+./gradlew assembleDebug                  # needs the Android SDK, NDK 27.2.12479018 and CMake 3.22.1
+```
+
+Desktop test of the engine (no Android needed). It builds `tnx_cli`, makes TrophyNX's synthetic saves and checks
+that they are read and that unlocks are kept:
+
+```sh
+engine/test/run_host_test.sh
+```
+
+`tnx_cli <lists dir> <data dir> <saves root>` scans a folder of `<TITLE ID>` save folders (add `-v` for the engine's
+debug lines). Copy a real save off the phone and try it here first when a game doesn't unlock.
+
+## License
+
+GPL-2.0, as TrophyNX (whose code it includes). See `LICENSE`.
