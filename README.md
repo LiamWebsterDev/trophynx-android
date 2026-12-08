@@ -4,6 +4,8 @@ Achievements for [Peanuts Native](https://github.com/igawa6/peanuts-native) game
 you unlock one. An unofficial Android port of [TrophyNX](https://github.com/Imp3r1us/TrophyNX) by Imp3r1us: the same
 rules engine and achievement lists, reading the saves Peanuts writes. Peanuts itself is not changed.
 
+![An unlock pop-up over the app, on an Android 14 emulator](docs/popup-emulator.png)
+
 ## How it works
 
 ```
@@ -46,6 +48,13 @@ TrophyNX's `docs/encrypted-saves.md`. Your own lists go in `/sdcard/TrophyNX-And
 - ❌ **Play-time / launch** achievements: they come from the Switch's own play log, which doesn't exist here.
 - ❌ **Live memory** achievements: they read the running game's memory, which would mean changing Peanuts.
 - ⏱ An achievement pops when the game **writes its save** (autosave, checkpoint, manual save), not the instant it is earned.
+
+## Tested so far
+
+On an Android 14 emulator (x86_64): the engine loads all 78 lists, finds the save folder, reads a BOTW save, and
+when the save is replaced with a further one the watcher picks it up within seconds and shows the pop-ups
+(3 → 11 of 33). Not yet tried on a real device with Peanuts running a game. If a game doesn't unlock, `adb logcat -s tnx`
+shows the engine's explanation (which files it looked for, each achievement's value).
 
 ## Building
 

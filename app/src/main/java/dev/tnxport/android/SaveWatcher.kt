@@ -115,6 +115,10 @@ object SaveWatcher {
                 o.optString("desc"), o.optString("tier"), o.optInt("points"))
         }
         Log.i(TAG, "scan ${f.titleId} ${r.optString("status")} ${r.optInt("unlocked")}/${r.optInt("total")} +${unlocks.size}")
+        if (r.optString("status") != "ok") {   // why a save wasn't read: the engine's own explanation
+            val dbg = r.optJSONArray("debug")
+            for (i in 0 until (dbg?.length() ?: 0)) Log.w(TAG, "  ${f.titleId}: ${dbg!!.getString(i)}")
+        }
         if (r.optBoolean("known")) Prefs.markSynced(key)
         if (unlocks.isNotEmpty()) {
             if (firstScan) Popups.summary(name, unlocks)   // an old save: one notification, not 20 pop-ups
