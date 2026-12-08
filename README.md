@@ -25,7 +25,13 @@ Peanuts game ──writes──▶ /sdcard/PeanutsSaves/<TITLE ID>/…   (a save
   lists (`romfs/games/*.json`) are used as they are.
 - **`engine/`**: the glue. A folder-based `SaveSource`, the unlock store (`unlocks.json`), the JNI bridge and
   `tnx_cli`, a desktop build of the same code for testing.
-- **`app/`**: the Android app (Kotlin, no extra libraries): the watcher, the overlay and a settings screen.
+- **`app/`**: the Android app (Kotlin, no extra libraries): the watcher, the overlay, the home, game and settings
+  screens, and the sounds.
+- **`tools/make_sounds.py`**: synthesizes the sound effects (`app/src/main/res/raw/*.wav`) from sine partials, so the
+  app ships no borrowed audio. Standard library only: `python3 tools/make_sounds.py`.
+
+Peanuts writes each save through sibling folders (`<id>.work`, `.new`, `.old`, `_device`…). Only `<TITLE ID>` and
+`<TITLE ID>_user_<uid>` folders count as saves (`engine/test/test_folder_names.cpp`).
 
 ## Setup on the device
 
@@ -34,9 +40,17 @@ Peanuts game ──writes──▶ /sdcard/PeanutsSaves/<TITLE ID>/…   (a save
 3. In Peanuts, for each game: game page › **Folders** › **Save folder** › **Pick…**. Make a folder named after the
    game's **title ID** inside `PeanutsSaves` (e.g. `PeanutsSaves/0100F2C0115B6000` for Tears of the Kingdom) and pick it.
    Peanuts asks before copying your current save there.
-4. Tap **Start watching**. Saves already there are synced quietly (one notification). From then on, every new
-   achievement pops up a moment after the game saves.
-5. **Test pop-up** shows what it looks like.
+4. Tap **Start**. Saves already there are synced quietly (one notification). From then on, every new
+   achievement pops up, with a chime for its medal tier, a moment after the game saves.
+5. Optional: allow **Usage access** in Settings. The app then notices when a Peanuts game starts and re-reads the
+   saves a few seconds in, so achievements you reset pop up over the game at launch.
+6. Settings › **Try a pop-up** shows each medal tier with its sound.
+
+### Starting over
+
+A game's page has **Reset achievements…**, and Settings has **Reset all achievements…**. The unlocks are forgotten
+(your save isn't touched). What the save has already earned unlocks again and pops up, either right away or the
+next time the game starts (with usage access) or saves.
 
 Encrypted saves (THEATRHYTHM and others) need their password file in `/sdcard/TrophyNX-Android/keys/`, as in
 TrophyNX's `docs/encrypted-saves.md`. Your own lists go in `/sdcard/TrophyNX-Android/lists/` and override the built-in ones.

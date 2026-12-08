@@ -14,4 +14,6 @@ object NativeEngine {
     @JvmStatic external fun scan(titleId: String, saveDir: String): String
     /** A game's achievements with their state. JSON: title_id, name, achievements[] */
     @JvmStatic external fun gameJson(titleId: String): String
+    /** Forgets the unlocks of one game ("" = all) so they unlock and pop up again. Returns how many. */
+    @JvmStatic external fun resetUnlocks(titleId: String): Int
 }

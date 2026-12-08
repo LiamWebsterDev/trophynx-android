@@ -32,6 +32,24 @@ object Prefs {
         get() = sp.getInt("poll", 3)
         set(v) = sp.edit().putInt("poll", v.coerceIn(1, 60)).apply()
 
+    var unlockSounds: Boolean
+        get() = sp.getBoolean("unlock_sounds", true)
+        set(v) = sp.edit().putBoolean("unlock_sounds", v).apply()
+
+    var uiSounds: Boolean
+        get() = sp.getBoolean("ui_sounds", true)
+        set(v) = sp.edit().putBoolean("ui_sounds", v).apply()
+
+    /** 0..100 */
+    var soundVolume: Int
+        get() = sp.getInt("sound_volume", 80)
+        set(v) = sp.edit().putInt("sound_volume", v.coerceIn(0, 100)).apply()
+
+    /** Re-read every save a few seconds after a Peanuts game starts (needs usage access). */
+    var launchRescan: Boolean
+        get() = sp.getBoolean("launch_rescan", true)
+        set(v) = sp.edit().putBoolean("launch_rescan", v).apply()
+
     /** Player-facing folder: lists/ (custom achievement lists), keys/ (passwords of encrypted saves). */
     fun userDir(): File = File(Environment.getExternalStorageDirectory(), "TrophyNX-Android")
     fun customListsDir(): File = File(userDir(), "lists")

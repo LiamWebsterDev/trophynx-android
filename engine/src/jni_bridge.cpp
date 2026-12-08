@@ -89,4 +89,11 @@ JNIEXPORT jstring JNICALL FN(gameJson)(JNIEnv* env, jclass, jstring titleId) {
     return jstr(env, g_engine ? g_engine->gameJson(parseId(str(env, titleId))) : "{}");
 }
 
+// Forgets the unlocks of one game ("" = every game) so they pop up again. Returns how many were forgotten.
+JNIEXPORT jint JNICALL FN(resetUnlocks)(JNIEnv* env, jclass, jstring titleId) {
+    std::lock_guard<std::mutex> l(g_lock);
+    std::string id = str(env, titleId);
+    return g_engine ? g_engine->resetUnlocks(id.empty() ? 0 : parseId(id)) : 0;
+}
+
 }  // extern "C"

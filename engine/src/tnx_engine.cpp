@@ -25,11 +25,13 @@ uint64_t titleIdFromFolderName(const std::string& name) {
         if (!isxdigit((unsigned char)c)) return 0;
         id = id * 16 + (uint64_t)(isdigit((unsigned char)c) ? c - '0' : (tolower(c) - 'a' + 10));
     }
-    if (name.size() > 16) {
-        char sep = name[16];
-        if (sep != '_' && sep != '-' && sep != ' ' && sep != '.') return 0;
-        if (name.compare(16, 7, "_device") == 0) return 0;
-    }
+    if (name.size() == 16) return id;
+    // Peanuts (SaveStore.java): <id>_user_<uid> is another user's save. Everything else beside a save is
+    // Peanuts' own bookkeeping (<id>.work, .new, .old, .re, .restore, .lock, .pendN, _device, -work...).
+    static const char kUser[] = "_user_";
+    if (name.compare(16, sizeof(kUser) - 1, kUser) != 0 || name.size() == 16 + sizeof(kUser) - 1) return 0;
+    for (size_t i = 16 + sizeof(kUser) - 1; i < name.size(); i++)
+        if (!isxdigit((unsigned char)name[i])) return 0;
     return id;
 }
 
@@ -122,6 +124,17 @@ ScanResult Engine::scan(uint64_t titleId, const std::string& saveDir) {
     }
     if (changed) saveStore();
     return r;
+}
+
+int Engine::resetUnlocks(uint64_t titleId) {
+    const std::string prefix = titleId ? hexId(titleId) + "/" : "";
+    int n = 0;
+    for (auto it = store_.begin(); it != store_.end();) {
+        if (it->first.compare(0, prefix.size(), prefix) == 0) { it = store_.erase(it); n++; }
+        else ++it;
+    }
+    if (n) saveStore();
+    return n;
 }
 
 std::string Engine::gameJson(uint64_t titleId) const {

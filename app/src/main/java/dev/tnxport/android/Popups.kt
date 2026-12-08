@@ -9,19 +9,16 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.TextUtils
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.ImageView
+import android.widget.FrameLayout
+import android.view.animation.OvershootInterpolator
 import android.widget.LinearLayout
-import android.widget.TextView
 import java.util.ArrayDeque
 
 /**
@@ -48,8 +45,11 @@ object Popups {
         if (!showing) next()
     }
 
-    fun test() = show(listOf(Unlock("0000000000000000", "TrophyNX Android", "test", "It works!",
-        "This is what an unlock looks like over your game", "gold", 50)))
+    /** A sample pop-up of each kind (Settings). */
+    fun test(tier: String = "gold") = show(listOf(Unlock("0000000000000000", "TrophyNX Android", "test",
+        when (tier) { "platinum" -> "Completionist"; "gold" -> "It works!"; "silver" -> "Silver Lining"; else -> "First Steps" },
+        "This is what an unlock looks like over your game", tier,
+        when (tier) { "platinum" -> 100; "gold" -> 50; "silver" -> 25; else -> 10 }, 12, 33)))
 
     private fun next() {
         val u = queue.poll() ?: run { showing = false; return }
@@ -73,11 +73,22 @@ object Popups {
         } catch (e: Exception) {   // permission revoked meanwhile
             notify(u); showing = false; next(); return
         }
+        Sounds.unlock(u.tier)
         view.alpha = 0f
-        view.translationY = -dp(40).toFloat()
-        view.animate().alpha(1f).translationY(0f).setDuration(ANIM_MS).start()
+        view.translationY = -dp(50).toFloat()
+        view.scaleX = 0.92f
+        view.scaleY = 0.92f
+        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(ANIM_MS)
+            .setInterpolator(OvershootInterpolator(1.4f)).start()
+        // The medal pops in a beat later.
+        view.findViewWithTag<View>("medal")?.let { m ->
+            m.scaleX = 0.3f; m.scaleY = 0.3f
+            m.animate().scaleX(1f).scaleY(1f).setStartDelay(ANIM_MS / 2).setDuration(ANIM_MS)
+                .setInterpolator(OvershootInterpolator(3f)).start()
+        }
         main.postDelayed({
             view.animate().alpha(0f).translationY(-dp(40).toFloat()).setDuration(ANIM_MS)
+                .setInterpolator(null)
                 .setListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(a: Animator) {
                         try { wm.removeView(view) } catch (_: Exception) {}
@@ -87,53 +98,49 @@ object Popups {
         }, SHOW_MS)
     }
 
-    private fun tierColor(tier: String) = when (tier.lowercase()) {
-        "platinum" -> Color.rgb(0xB8, 0xE0, 0xF0)
-        "gold" -> Color.rgb(0xFF, 0xC8, 0x2E)
-        "silver" -> Color.rgb(0xC8, 0xCD, 0xD2)
-        else -> Color.rgb(0xCD, 0x85, 0x45)   // bronze
-    }
-
     private fun card(u: Unlock): View {
         val c = ctx
+        val tier = Ui.tierColor(u.tier)
+        // Outer frame: a gradient border in the tier colour; inner: the dark card.
+        val frame = FrameLayout(c).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(tier, Color.argb(120, Color.red(tier), Color.green(tier), Color.blue(tier)), Ui.ACCENT2)).apply {
+                cornerRadius = dp(22).toFloat()
+            }
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            elevation = dp(10).toFloat()
+        }
         val root = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(12), dp(20), dp(12))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(Color.argb(235, 18, 20, 26))
-                setStroke(dp(1), Color.argb(90, 255, 255, 255))
-            }
-            elevation = dp(8).toFloat()
-            minimumWidth = dp(300)
+            setPadding(dp(14), dp(12), dp(16), dp(12))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(28, 26, 38), Color.rgb(14, 15, 22))).apply { cornerRadius = dp(20).toFloat() }
+            minimumWidth = dp(320)
         }
-        val medal = ImageView(c).apply {
-            setImageResource(R.drawable.ic_trophy)
-            setColorFilter(Color.rgb(24, 24, 28))
-            setPadding(dp(9), dp(9), dp(9), dp(9))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tierColor(u.tier)) }
-        }
-        root.addView(medal, LinearLayout.LayoutParams(dp(46), dp(46)))
-        val text = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, 0, 0) }
-        text.addView(label("Achievement unlocked  ·  ${u.points} pts", 11f, tierColor(u.tier), bold = true))
-        text.addView(label(u.name, 16f, Color.WHITE, bold = true))
-        text.addView(label(u.game, 12f, Color.argb(170, 255, 255, 255)))
-        root.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        return root
+        frame.addView(root)
+        root.addView(Ui.medal(c, u.tier, 52).apply { tag = "medal" })
+
+        val text = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(12), 0) }
+        text.addView(Ui.text(c, "ACHIEVEMENT UNLOCKED", 10.5f, tier, bold = true).apply { letterSpacing = 0.14f })
+        text.addView(Ui.text(c, u.name, 17f, Ui.TEXT, bold = true, lines = 1).apply { maxWidth = dp(260) })
+        val sub = if (u.total > 0) "${u.game}  ·  ${u.done}/${u.total}" else u.game
+        text.addView(Ui.text(c, sub, 12f, Ui.DIM, lines = 1).apply { maxWidth = dp(260) })
+        if (u.total > 0) text.addView(ProgressBarView(c, 4).apply {
+            progress = u.done.toFloat() / u.total
+            colors = intArrayOf(tier, Ui.ACCENT2)
+            layoutParams = LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) }
+        })
+        root.addView(text)
+
+        root.addView(Ui.text(c, "+${u.points}", 15f, Color.rgb(20, 16, 6), bold = true).apply {
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = Ui.rounded(tier, dp(100).toFloat())
+        })
+        return frame
     }
 
-    private fun label(s: String, sp: Float, color: Int, bold: Boolean = false) = TextView(ctx).apply {
-        text = s
-        setTextColor(color)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
-        maxLines = 1
-        ellipsize = TextUtils.TruncateAt.END
-        maxWidth = dp(320)
-    }
-
-    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
+    private fun dp(v: Int) = Ui.dp(ctx, v)
 
     private fun openApp() = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

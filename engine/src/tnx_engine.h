@@ -25,8 +25,8 @@ struct ScanResult {
     std::vector<std::string> debug;
 };
 
-// "0100F2C0115B6000", "0100F2C0115B6000_user_2", "0100f2c0115b6000-anything" -> the title id; 0 when the
-// name doesn't start with 16 hex digits. Peanuts' "<id>_device" folders return 0 (a device save, not a user's).
+// "0100F2C0115B6000" and "0100F2C0115B6000_user_<uid>" -> the title id. 0 for anything else, including the
+// folders Peanuts keeps beside a save while writing it (<id>.work, <id>.new, <id>.old, <id>_device...).
 uint64_t titleIdFromFolderName(const std::string& name);
 
 class Engine {
@@ -43,6 +43,9 @@ public:
     // Reads the save in saveDir for titleId, unlocks what is met (saved to unlocks.json at once) and returns
     // the achievements unlocked by this call. Unlocks are permanent, as in TrophyNX.
     ScanResult scan(uint64_t titleId, const std::string& saveDir);
+
+    // Forgets the unlocks of one game (titleId 0: every game), so they unlock, and pop up, again. Returns how many.
+    int resetUnlocks(uint64_t titleId);
 
     // Every achievement of a game with its state, as JSON (for the app's game page).
     std::string gameJson(uint64_t titleId) const;

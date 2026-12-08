@@ -7,6 +7,7 @@ WORK=${TMPDIR:-/tmp}/tnx-host-test
 rm -rf "$WORK" && mkdir -p "$WORK/gen"
 cmake -S "$ROOT/engine" -B "$WORK/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
 cmake --build "$WORK/build" -j4 >/dev/null
+"$WORK/build/test_folder_names"
 python3 -I "$ROOT/external/TrophyNX/host/test/gen_saves.py" "$WORK/gen" "$ROOT/external/TrophyNX/romfs/games"
 LISTS="$ROOT/external/TrophyNX/romfs/games"
 "$WORK/build/tnx_cli" "$LISTS" "$WORK/data" "$WORK/gen/saves" | tee "$WORK/first.txt" | grep -v "    NEW"
