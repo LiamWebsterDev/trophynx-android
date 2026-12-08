@@ -98,6 +98,28 @@ object Popups {
         }, SHOW_MS)
     }
 
+    /** Debug aid: draws the pop-up card of each tier into one PNG (no window needed). */
+    fun renderPreview(out: java.io.File) {
+        val cards = listOf("bronze", "silver", "gold", "platinum").map { t ->
+            card(Unlock("0", "The Legend of Zelda: Breath of the Wild", "x",
+                when (t) { "platinum" -> "Completionist"; "gold" -> "The Sword That Seals the Darkness"; "silver" -> "Divine Beast Vah Ruta"; else -> "Sheikah Slate" },
+                "", t, when (t) { "platinum" -> 100; "gold" -> 50; "silver" -> 25; else -> 5 }, 12, 33))
+        }
+        val spec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        cards.forEach { it.measure(spec, spec); it.layout(0, 0, it.measuredWidth, it.measuredHeight) }
+        val w = cards.maxOf { it.measuredWidth } + dp(32)
+        val h = cards.sumOf { it.measuredHeight + dp(16) } + dp(16)
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.drawColor(Color.rgb(40, 60, 50))   // stands in for a game behind the pop-up
+        var y = dp(16).toFloat()
+        for (v in cards) {
+            canvas.save(); canvas.translate(dp(16).toFloat(), y); v.draw(canvas); canvas.restore()
+            y += v.measuredHeight + dp(16)
+        }
+        out.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     private fun card(u: Unlock): View {
         val c = ctx
         val tier = Ui.tierColor(u.tier)
@@ -124,12 +146,17 @@ object Popups {
         val text = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(12), 0) }
         text.addView(Ui.text(c, "ACHIEVEMENT UNLOCKED", 10.5f, tier, bold = true).apply { letterSpacing = 0.14f })
         text.addView(Ui.text(c, u.name, 17f, Ui.TEXT, bold = true, lines = 1).apply { maxWidth = dp(260) })
-        val sub = if (u.total > 0) "${u.game}  ·  ${u.done}/${u.total}" else u.game
-        text.addView(Ui.text(c, sub, 12f, Ui.DIM, lines = 1).apply { maxWidth = dp(260) })
-        if (u.total > 0) text.addView(ProgressBarView(c, 4).apply {
-            progress = u.done.toFloat() / u.total
-            colors = intArrayOf(tier, Ui.ACCENT2)
-            layoutParams = LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) }
+        text.addView(Ui.text(c, u.game, 12f, Ui.DIM, lines = 1).apply { maxWidth = dp(260) })
+        if (u.total > 0) text.addView(LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, 0)
+            addView(ProgressBarView(c, 4).apply {
+                progress = u.done.toFloat() / u.total
+                colors = intArrayOf(tier, Ui.ACCENT2)
+                layoutParams = LinearLayout.LayoutParams(dp(170), LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+            addView(Ui.text(c, "${u.done}/${u.total}", 11f, Ui.TEXT, bold = true).apply { setPadding(dp(8), 0, 0, 0) })
         })
         root.addView(text)
 

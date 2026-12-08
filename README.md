@@ -4,7 +4,11 @@ Achievements for [Peanuts Native](https://github.com/igawa6/peanuts-native) game
 you unlock one. An unofficial Android port of [TrophyNX](https://github.com/Imp3r1us/TrophyNX) by Imp3r1us: the same
 rules engine and achievement lists, reading the saves Peanuts writes. Peanuts itself is not changed.
 
-![An unlock pop-up over the app, on an Android 14 emulator](docs/popup-emulator.png)
+| Home | A game | Pop-ups |
+|---|---|---|
+| ![Home: points, completion ring, medals, latest unlocks, games](docs/screen-home.png) | ![A game: progress, medals by tier, filters, achievements](docs/screen-game.png) | ![The pop-up for each medal tier](docs/popups.png) |
+
+*Screens from an Android 14 emulator.*
 
 ## How it works
 
@@ -67,7 +71,11 @@ TrophyNX's `docs/encrypted-saves.md`. Your own lists go in `/sdcard/TrophyNX-And
 
 On an Android 14 emulator (x86_64): the engine loads all 78 lists, finds the save folder, reads a BOTW save, and
 when the save is replaced with a further one the watcher picks it up within seconds and shows the pop-ups
-(3 → 11 of 33). Not yet tried on a real device with Peanuts running a game. If a game doesn't unlock, `adb logcat -s tnx`
+(3 → 11 of 33). A `<id>.work` sibling folder is ignored. Reset with "Pop up now" forgets the unlocks and re-unlocks
+what the save holds, with pop-ups. Sounds and the launch re-check (usage access) are not yet tried on a device.
+
+Debug builds take two test switches: `adb shell am start -n dev.tnxport.android/.MainActivity -e test_popup gold`
+shows a pop-up, `--ez render_popup true` draws every tier's pop-up into the app's `files/popup_preview.png`. If a game doesn't unlock, `adb logcat -s tnx`
 shows the engine's explanation (which files it looked for, each achievement's value).
 
 ## Building

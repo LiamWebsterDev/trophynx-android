@@ -12,7 +12,17 @@ import java.text.NumberFormat
 
 /** Home: your totals, the latest unlocks and every game. */
 class MainActivity : Screen() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onResume() {
+        // Debug builds only: `am start -n dev.tnxport.android/.MainActivity -e test_popup gold` shows a test pop-up.
+        if (BuildConfig.DEBUG) {
+            intent.getStringExtra("test_popup")?.let { intent.removeExtra("test_popup"); Popups.test(it) }
+            if (intent.getBooleanExtra("render_popup", false)) { intent.removeExtra("render_popup"); Popups.renderPreview(java.io.File(filesDir, "popup_preview.png")) }
+        }
         if (Environment.isExternalStorageManager()) {
             SaveWatcher.scanAll()      // fills the list (and starts the engine) in the background
             if (Prefs.watching && !SaveWatcher.running) WatcherService.start(this)
@@ -131,7 +141,7 @@ class MainActivity : Screen() {
             else -> "Save not readable$who"
         }
         col.addView(Ui.text(context, line, 12.5f, if (s.status == "ok") Ui.DIM else Ui.WARN, lines = 1).apply { setPadding(0, dp(2), 0, dp(8)) })
-        col.addView(progressRow(s.progress, Ui.gameColors(s.folder.titleId)))
+        col.addView(progressRow(s.progress, intArrayOf(Ui.gameColors(s.folder.titleId)[0], Ui.ACCENT)))
         row.addView(Ui.weight(col))
         row.addView(Ui.text(context, "${(s.progress * 100).toInt()}%", 15f, if (s.progress >= 1f) Ui.ACCENT else Ui.TEXT, bold = true))
         addView(row)

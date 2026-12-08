@@ -193,6 +193,7 @@ class ProgressBarView(c: Context, private val heightDp: Int = 6) : View(c) {
         canvas.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p)
         if (progress <= 0f) return
         val w = maxOf(h, width * progress)
+        p.color = Color.WHITE   // full opacity: the track's alpha would otherwise dim the gradient
         p.shader = LinearGradient(0f, 0f, w, 0f, colors[0], colors[1], Shader.TileMode.CLAMP)
         canvas.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, p)
     }
